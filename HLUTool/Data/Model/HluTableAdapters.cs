@@ -1743,6 +1743,22 @@ namespace HLU.Data.Model
         /// <param name="errorMessage">When this method returns, contains an error message describing the schema issues if the database is not a
         /// valid HLU data set; otherwise, null.</param>
         /// <returns>true if the database schema matches the expected HLU data set structure; otherwise, false.</returns>
+        /// <summary>
+        /// Indicates whether all optional IHS tables exist in the database last checked.
+        /// </summary>
+        public static bool IhsTablesAvailable { get; private set; } = true;
+
+        /// <summary>
+        /// The names of the IHS tables that are missing when only some (not all) of them
+        /// are missing; otherwise empty.
+        /// </summary>
+        public static string[] IhsMissingTables { get; private set; } = [];
+
+        private static bool IsIhsTable(string typeName)
+        {
+            return typeName.Contains("ihs", StringComparison.OrdinalIgnoreCase);
+        }
+
         internal static bool IsHluDataSet(DbBase db, out string errorMessage)
         {
             errorMessage = null;
@@ -1755,7 +1771,21 @@ namespace HLU.Data.Model
 
                 if (schemaTable != null)
                 {
+                    HashSet<string> schemaTableNames = new(
+                        schemaTable.AsEnumerable().Select(r => r.Field<string>("TABLE_NAME")),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    // IHS tables are optional.
+                    string[] ihsTableNames = [.. DataTableTypes.Concat(LookupTableTypes)
+                        .Where(t => IsIhsTable(t.Name))
+                        .Select(t => t.Name.Remove(t.Name.Length - 9))];
+                    string[] missingIhsTables = [.. ihsTableNames.Where(n => !schemaTableNames.Contains(n))];
+                    IhsTablesAvailable = missingIhsTables.Length == 0;
+                    IhsMissingTables = (missingIhsTables.Length > 0 && missingIhsTables.Length < ihsTableNames.Length)
+                        ? missingIhsTables : [];
+
                     var cols = from t in DataTableTypes
+                               where !IsIhsTable(t.Name) || schemaTableNames.Contains(t.Name.Remove(t.Name.Length - 9))
                                from c in t.GetProperties().Where(pi => pi.PropertyType == typeof(DataColumn))
                                select new
                                {
@@ -2026,6 +2056,10 @@ namespace HLU.Data.Model
             {
                 foreach (Type tableType in tableTypes)
                 {
+                    // IHS tables are optional so don't try to fill them if missing.
+                    if (IsIhsTable(tableType.Name) && !IhsTablesAvailable)
+                        continue;
+
                     PropertyInfo adapterPropertyInfo;
                     PropertyInfo tablePropertyInfo;
                     object adapterProperty;
@@ -2036,9 +2070,16 @@ namespace HLU.Data.Model
                         MethodInfo fillMethodInfo =
                             adapterPropertyInfo.PropertyType.GetMethod("Fill", [tableType]);
 
-                        fillMethodInfo.Invoke(adapterProperty, [
-                            hluDS.GetType().InvokeMember(tablePropertyInfo.Name,
-                            BindingFlags.GetProperty, null, hluDS, null) ]);
+                        try
+                        {
+                            fillMethodInfo.Invoke(adapterProperty, [
+                                hluDS.GetType().InvokeMember(tablePropertyInfo.Name,
+                                BindingFlags.GetProperty, null, hluDS, null) ]);
+                        }
+                        catch when (IsIhsTable(tableType.Name) && !IhsTablesAvailable)
+                        {
+                            // IHS tables are optional.
+                        }
                     }
                     else
                     {
@@ -2075,9 +2116,16 @@ namespace HLU.Data.Model
                         MethodInfo fillMethodInfo = adapterPropertyInfo.PropertyType.GetMethod("Fill",
                             [tableType, typeof(string)]);
 
-                        fillMethodInfo.Invoke(adapterProperty, [
-                            hluDS.GetType().InvokeMember(tablePropertyInfo.Name,
-                            BindingFlags.GetProperty, null, hluDS, null), whereClauses[i] ]);
+                        try
+                        {
+                            fillMethodInfo.Invoke(adapterProperty, [
+                                hluDS.GetType().InvokeMember(tablePropertyInfo.Name,
+                                BindingFlags.GetProperty, null, hluDS, null), whereClauses[i] ]);
+                        }
+                        catch when (IsIhsTable(tableType.Name) && !IhsTablesAvailable)
+                        {
+                            // IHS tables are optional.
+                        }
                     }
                     else
                     {

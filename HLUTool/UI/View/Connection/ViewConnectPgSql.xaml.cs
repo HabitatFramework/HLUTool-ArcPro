@@ -70,6 +70,10 @@ namespace HLU.UI.View.Connection
             Binding bnd = BindingOperations.GetBinding((ComboBox)sender, ComboBox.SelectedItemProperty);
             if (bnd != null)
                 ((ViewModelConnectPgSql)this.DataContext).ViewEvents(_windowHandle, bnd.Path.Path);
+            else if (sender == ComboBoxDatabase)
+                ((ViewModelConnectPgSql)this.DataContext).ViewEvents(_windowHandle, "Database");
+            else if (sender == ComboBoxSearchPath)
+                ((ViewModelConnectPgSql)this.DataContext).ViewEvents(_windowHandle, "SearchPath");
             else
                 ((ViewModelConnectPgSql)this.DataContext).ViewEvents(_windowHandle, null);
         }

@@ -1169,9 +1169,9 @@ namespace HLU.UI.ViewModel
                     int totalDbCount = 0;
                     try
                     {
-                        totalDbCount = (int)_db.ExecuteScalar(
+                        totalDbCount = Convert.ToInt32(_db.ExecuteScalar(
                             $"SELECT COUNT(*) FROM {_db.QualifyTableName(GisMMTable.TableName)}",
-                            _db.Connection.ConnectionTimeout, CommandType.Text);
+                            _db.Connection.ConnectionTimeout, CommandType.Text));
                     }
                     catch { }
 
@@ -1599,22 +1599,22 @@ namespace HLU.UI.ViewModel
 
             // Count the total number of toids in the database for
             // this incid.
-            _currentIncidToidsInDBCount = (int)_db.ExecuteScalar(String.Format(
+            _currentIncidToidsInDBCount = Convert.ToInt32(_db.ExecuteScalar(String.Format(
                     "SELECT COUNT(*) FROM (SELECT DISTINCT {0} FROM {1} WHERE {2} = {3}) AS T",
                     _db.QuoteIdentifier(_hluDS.incid_mm_polygons.toidColumn.ColumnName),
                     _db.QualifyTableName(GisMMTable.TableName),
                     _db.QuoteIdentifier(_hluDS.incid_mm_polygons.incidColumn.ColumnName),
                     _db.QuoteValue(_incidCurrentRow.incid)),
-                    _db.Connection.ConnectionTimeout, CommandType.Text);
+                    _db.Connection.ConnectionTimeout, CommandType.Text));
 
             // Count the total number of fragments in the database for
             // this incid.
-            _currentIncidFragsInDBCount = (int)_db.ExecuteScalar(String.Format(
+            _currentIncidFragsInDBCount = Convert.ToInt32(_db.ExecuteScalar(String.Format(
                 "SELECT COUNT(*) FROM {0} WHERE {1} = {2}",
                 _db.QualifyTableName(GisMMTable.TableName),
                 _db.QuoteIdentifier(_hluDS.incid_mm_polygons.incidColumn.ColumnName),
                 _db.QuoteValue(_incidCurrentRow.incid)),
-                _db.Connection.ConnectionTimeout, CommandType.Text);
+                _db.Connection.ConnectionTimeout, CommandType.Text));
         }
 
         #endregion Count Features
@@ -1658,8 +1658,8 @@ namespace HLU.UI.ViewModel
 
                 // Count the total number of fragments in the database for
                 // this incid.
-                fragsIncidSelectionDbCount = (int)_db.ExecuteScalar(sqlFragsDbCount,
-                    _db.Connection.ConnectionTimeout, CommandType.Text);
+                fragsIncidSelectionDbCount = Convert.ToInt32(_db.ExecuteScalar(sqlFragsDbCount,
+                    _db.Connection.ConnectionTimeout, CommandType.Text));
 
                 // Count the total number of toids in the database for
                 // this incid.
@@ -1670,8 +1670,8 @@ namespace HLU.UI.ViewModel
                     _db.QuoteIdentifier(_hluDS.incid_mm_polygons.incidColumn.ColumnName),
                     _db.QuoteValue(incid));
 
-                toidsIncidSelectionDbCount = (int)_db.ExecuteScalar(_sqlToidsDbCount,
-                    _db.Connection.ConnectionTimeout, CommandType.Text);
+                toidsIncidSelectionDbCount = Convert.ToInt32(_db.ExecuteScalar(_sqlToidsDbCount,
+                    _db.Connection.ConnectionTimeout, CommandType.Text));
 
                 if (physicalSplit)
                 {
@@ -2315,10 +2315,7 @@ namespace HLU.UI.ViewModel
 
             // If the user clicked No, cancel the operation.
             if (result == MessageBoxResult.No)
-            {
-                ShowInfo("Bulk Unload cancelled by user.", MessageCategory.OSMMLoad);
                 return;
-            }
 
             ViewModelWindowMainBulkUnload vmUnload = new(this);
             int featureCount = await vmUnload.OSMMUnloadAsync();
@@ -2367,10 +2364,7 @@ namespace HLU.UI.ViewModel
 
             // If the user didn't provide export details then exit.
             if (bulkLoadDetails == default)
-            {
-                ShowInfo("Bulk Load cancelled by user.", MessageCategory.OSMMLoad);
                 return;
-            }
 
             // Extract the output details.
             string outputWorkspace = bulkLoadDetails.outputWorkspace;

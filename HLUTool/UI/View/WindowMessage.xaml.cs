@@ -18,7 +18,6 @@
 // along with HLUTool.  If not, see <http://www.gnu.org/licenses/>.
 
 using ArcGIS.Desktop.Framework.Controls;
-using System.Windows;
 
 namespace HLU.UI.View
 {
@@ -30,12 +29,6 @@ namespace HLU.UI.View
         public MessageWindow()
         {
             InitializeComponent();
-        }
-
-        private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            if (e.HeightChanged && e.PreviousSize.Height != 0)
-                this.TextBoxMessage.Height = e.NewSize.Height - (e.PreviousSize.Height - this.TextBoxMessage.Height);
         }
     }
 }

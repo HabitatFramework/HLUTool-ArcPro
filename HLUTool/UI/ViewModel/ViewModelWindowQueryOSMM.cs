@@ -784,21 +784,21 @@ namespace HLU.UI.ViewModel
             (int rejected, int ignored, int applied, int pending, int proposed) = await Task.Run(() =>
             {
                 // Count the number of OSMM Updates in the database for the selected flags and each status.
-                int rejectedCount = (int)_db.ExecuteScalar(
+                int rejectedCount = Convert.ToInt32(_db.ExecuteScalar(
                     String.Format("SELECT COUNT(*) FROM {0} WHERE {1} = {2}{3}", tableName, statusCol, -99, where),
-                    timeout, CommandType.Text);
-                int ignoredCount = (int)_db.ExecuteScalar(
+                    timeout, CommandType.Text));
+                int ignoredCount = Convert.ToInt32(_db.ExecuteScalar(
                     String.Format("SELECT COUNT(*) FROM {0} WHERE {1} = {2}{3}", tableName, statusCol, -2, where),
-                    timeout, CommandType.Text);
-                int appliedCount = (int)_db.ExecuteScalar(
+                    timeout, CommandType.Text));
+                int appliedCount = Convert.ToInt32(_db.ExecuteScalar(
                     String.Format("SELECT COUNT(*) FROM {0} WHERE {1} = {2}{3}", tableName, statusCol, -1, where),
-                    timeout, CommandType.Text);
-                int pendingCount = (int)_db.ExecuteScalar(
+                    timeout, CommandType.Text));
+                int pendingCount = Convert.ToInt32(_db.ExecuteScalar(
                     String.Format("SELECT COUNT(*) FROM {0} WHERE {1} = {2}{3}", tableName, statusCol, 0, where),
-                    timeout, CommandType.Text);
-                int proposedCount = (int)_db.ExecuteScalar(
+                    timeout, CommandType.Text));
+                int proposedCount = Convert.ToInt32(_db.ExecuteScalar(
                     String.Format("SELECT COUNT(*) FROM {0} WHERE {1} > {2}{3}", tableName, statusCol, 0, where),
-                    timeout, CommandType.Text);
+                    timeout, CommandType.Text));
 
                 // Return the counts as a tuple.
                 return (rejectedCount, ignoredCount, appliedCount, pendingCount, proposedCount);

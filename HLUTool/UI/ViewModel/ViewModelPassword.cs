@@ -214,6 +214,24 @@ namespace HLU.UI.ViewModel
 
         #endregion User
 
+        #region Remember Password
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the password should be remembered (stored
+        /// encrypted for the current Windows user).
+        /// </summary>
+        public bool RememberPassword
+        {
+            get; set;
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether remembering passwords is permitted.
+        /// </summary>
+        public bool CanRememberPassword => HLU.Properties.Settings.Default.DbAllowSavedPwd;
+
+        #endregion Remember Password
+
         #region Password
 
         /// <summary>

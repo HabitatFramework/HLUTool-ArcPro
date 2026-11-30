@@ -337,7 +337,6 @@ namespace HLU.UI.ViewModel
                 if (!String.IsNullOrEmpty(value) && (value != _connStrBuilder.Database))
                 {
                     _connStrBuilder.Database = value;
-                    LoadSchemata();
                 }
             }
         }
@@ -353,7 +352,12 @@ namespace HLU.UI.ViewModel
             {
                 if ((_connStrBuilder != null) && !String.IsNullOrEmpty(_connStrBuilder.Host))
                 {
-                    using NpgsqlConnection cn = new(_connStrBuilder.ConnectionString);
+                    NpgsqlConnectionStringBuilder listBuilder = new(_connStrBuilder.ConnectionString)
+                    {
+                        Database = "postgres",
+                        Pooling = false
+                    };
+                    using NpgsqlConnection cn = new(listBuilder.ConnectionString);
                     cn.Open();
 
                     DataTable databases = cn.GetSchema("Databases", null);
@@ -375,7 +379,7 @@ namespace HLU.UI.ViewModel
                 _databases = databaseList;
                 OnPropertyChanged(nameof(Databases));
 
-                if (_databases.Length == 1)
+                if ((_databases.Length == 1) && String.IsNullOrEmpty(_connStrBuilder.Database))
                     _connStrBuilder.Database = _databases[0];
                 OnPropertyChanged(nameof(Database));
             }

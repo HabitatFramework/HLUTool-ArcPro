@@ -222,6 +222,10 @@ namespace HLU.Data.Connection
 
                 foreach (DataTable t in ds.Tables)
                 {
+                    // IHS tables are optional.
+                    if (IsOptionalIhsTable(t.TableName) && !dbSchema.Any(r => r.Field<string>("TABLE_NAME") == t.TableName))
+                        continue;
+
                     dbSchema.Select(r => r.Field<string>("TABLE_NAME") == t.TableName);
                     var dbSchemaCols = from r in dbSchema
                                        let tableName = r.Field<string>("TABLE_NAME")
@@ -236,7 +240,7 @@ namespace HLU.Data.Connection
                                            DataType = r.Field<string>("DATATYPE")
                                        };
 
-                    if (dbSchemaCols.Any())
+                    if (!dbSchemaCols.Any())
                     {
                         messageText.Append(String.Format("\n\nMissing table: {0}", QuoteIdentifier(t.TableName)));
                     }
@@ -248,7 +252,7 @@ namespace HLU.Data.Connection
                                                               TypeMatch(SystemDataType(dbCol.DataType), dbCol.ColumnLength,
                                                                         dbCol.NumericScale, dsCol.DataType, dsCol.MaxLength)
                                                               select dbCol
-                                                 where dbCols.Any()
+                                                 where !dbCols.Any()
                                                  select QuoteIdentifier(dsCol.ColumnName) + " (" +
                                                  ((OracleDbType)SystemToDbType(dsCol.DataType) + ")").ToString())];
                         if (checkColumns.Length > 0)

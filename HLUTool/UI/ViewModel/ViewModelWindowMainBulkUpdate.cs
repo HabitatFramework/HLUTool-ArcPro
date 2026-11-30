@@ -58,11 +58,6 @@ namespace HLU.UI.ViewModel
 
         private AddInSettings _addInSettings;
 
-        //private HluDataSet.incid_ihs_matrixDataTable _ihsMatrixTable = new();
-        //private HluDataSet.incid_ihs_formationDataTable _ihsFormationTable = new();
-        //private HluDataSet.incid_ihs_managementDataTable _ihsManagementTable = new();
-        //private HluDataSet.incid_ihs_complexDataTable _ihsComplexTable = new();
-
         private bool _bulkDeleteOrphanBapHabitats;
         private bool _bulkDeletePotentialBapHabitats;
         private bool _bulkDeleteIHSCodes;
@@ -239,7 +234,7 @@ namespace HLU.UI.ViewModel
                 // Set the options for processing the bulk update
                 _bulkDeleteOrphanBapHabitats = bulkDeleteOrphanBapHabitats;
                 _bulkDeletePotentialBapHabitats = bulkDeletePotentialBapHabitats;
-                _bulkDeleteIHSCodes = bulkDeleteIHSCodes;
+                _bulkDeleteIHSCodes = bulkDeleteIHSCodes && _viewModelMain.IhsAvailable;
                 _bulkDeleteSecondaryCodes = bulkDeleteSecondaryCodes;
                 _bulkCreateHistory = bulkCreateHistory;
                 _bulkDeterminationQuality = bulkDeterminationQuality;

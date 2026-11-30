@@ -65,7 +65,7 @@ namespace HLU.UI.ViewModel
 
         private bool _deleteOrphanBapHabitats = deleteOrphanBapHabitats;
         private bool _deletePotentialBapHabitats = deletePotentialBapHabitats;
-        private bool _deleteIHSCodes = deleteIHSCodes;
+        private bool _deleteIHSCodes = deleteIHSCodes && viewModelMain.IhsAvailable;
         private bool _deleteSecondaryCodes = deleteSecondaryCodes;
         private int _sourceCount = sourceCount;
         private bool _createHistory = createHistory;
@@ -506,8 +506,8 @@ namespace HLU.UI.ViewModel
         {
             get
             {
-                // Enable the control if not in OSMM Bulk Update mode
-                if (_osmmBulkUpdateMode == false)
+                // Enable the control if not in OSMM Bulk Update mode and IHS tables exist
+                if (_osmmBulkUpdateMode == false && _viewModelMain.IhsAvailable)
                 {
                     return true;
                 }

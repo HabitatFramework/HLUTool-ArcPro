@@ -199,6 +199,7 @@ namespace HLU.Data.Connection
                 Settings.Default.DbConnectionType = (int)ConnectionTypes.Unknown;
                 Settings.Default.DbConnectionString = String.Empty;
                 Settings.Default.DbDefaultSchema = string.Empty;
+                Settings.Default.DbProtectedPwd = String.Empty;
                 Settings.Default.DbPromptPwd = true;
 
                 Settings.Default.ResetDbConnection = false;

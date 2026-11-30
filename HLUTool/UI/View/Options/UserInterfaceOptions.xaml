@@ -92,7 +92,8 @@
                             Grid.Column="0"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
-                            IsChecked="{Binding ShowIHSTab}" />
+                            IsChecked="{Binding ShowIHSTab}"
+                            IsEnabled="{Binding IsIHSTabAvailable, Mode=OneWay}" />
                         <Label
                             Grid.Column="1"
                             HorizontalAlignment="Left"

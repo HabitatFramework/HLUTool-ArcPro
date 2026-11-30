@@ -124,14 +124,16 @@
                             Grid.Column="0"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            IsChecked="{Binding BulkDeleteIHSCodes}" />
+                            IsChecked="{Binding BulkDeleteIHSCodes}"
+                            IsEnabled="{Binding IsIHSTabAvailable, Mode=OneWay}" />
                         <Label
                             x:Name="LabelBulkDeleteIHSCodes"
                             Grid.Row="0"
                             Grid.Column="1"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
-                            Content="Delete Existing IHS Codes" />
+                            Content="Delete Existing IHS Codes"
+                            IsEnabled="{Binding IsIHSTabAvailable, Mode=OneWay}" />
                         <controls:InfoButton
                             Grid.Column="2"
                             Margin="0,0,0,0"

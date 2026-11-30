@@ -1,4 +1,4 @@
-// HLUTool is used to view and maintain habitat and land use GIS data.
+﻿// HLUTool is used to view and maintain habitat and land use GIS data.
 // Copyright © 2011 Hampshire Biodiversity Information Centre
 // Copyright © 2013 Thames Valley Environmental Records Centre
 // Copyright © 2014 Sussex Biodiversity Record Centre
@@ -129,10 +129,10 @@ namespace HLU.UI.ViewModel
                     _viewModelMain.DataBase.QuoteValue(_viewModelMain.Incid));
 
                 // Execute the count query.
-                int featCount = (int)_viewModelMain.DataBase.ExecuteScalar(
+                int featCount = Convert.ToInt32(_viewModelMain.DataBase.ExecuteScalar(
                     cntSQL,
                     _viewModelMain.DataBase.Connection.ConnectionTimeout,
-                    CommandType.Text);
+                    CommandType.Text));
 
                 // If only one feature exists for the current incid then abort the split.
                 if (featCount < 2)

@@ -60,6 +60,7 @@
                         CanUserDeleteRows="True"
                         CanUserReorderColumns="False"
                         CanUserResizeColumns="True"
+                        FontSize="12"
                         GridLinesVisibility="Horizontal"
                         HeadersVisibility="All"
                         IsReadOnly="False"

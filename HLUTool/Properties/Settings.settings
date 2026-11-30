@@ -11,6 +11,12 @@
     <Setting Name="DbPromptPwd" Roaming="true" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
+    <Setting Name="DbProtectedPwd" Roaming="false" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="DbAllowSavedPwd" Roaming="false" Type="System.Boolean" Scope="Application">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
     <Setting Name="DbConnectionString" Roaming="true" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>

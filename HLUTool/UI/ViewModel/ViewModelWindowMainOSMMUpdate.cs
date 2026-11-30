@@ -20,10 +20,8 @@
 
 using ArcGIS.Desktop.Internal.Framework.Controls;
 using HLU.Data;
-using HLU.Data.Connection;
 using HLU.Data.Model;
 using HLU.Properties;
-using HLU.UI;
 using System;
 using System.Data;
 using System.Threading.Tasks;

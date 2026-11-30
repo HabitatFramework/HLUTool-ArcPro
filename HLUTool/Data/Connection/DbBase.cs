@@ -50,6 +50,7 @@ namespace HLU.Data.Connection
         private string _defaultSchema;
         protected string _errorMessage;
         private string _pwd;
+        private bool _rememberPwd;
         protected Dictionary<string, string> _replaceDataTypes;
         protected Regex _sqlTypeRegex;
 
@@ -428,6 +429,16 @@ namespace HLU.Data.Connection
             catch { }
 
             return (Type)Type.Missing;
+        }
+
+        /// <summary>
+        /// Determines whether a table is an optional IHS table that may be absent from the database.
+        /// </summary>
+        /// <param name="tableName">The name of the table.</param>
+        /// <returns>True if the table is an optional IHS table; otherwise, false.</returns>
+        protected static bool IsOptionalIhsTable(string tableName)
+        {
+            return !String.IsNullOrEmpty(tableName) && tableName.Contains("ihs", StringComparison.OrdinalIgnoreCase);
         }
 
         public string ErrorMessage
@@ -875,6 +886,7 @@ namespace HLU.Data.Connection
                                                let dataTypeStr = rd.Field<string>(DbMetaDataColumnNames.DataType)
                                                where Enum.IsDefined(enumType, dbTypeCode)
                                                let dataType = Type.GetType(CleanDataType(dataTypeStr))
+                                               where dataType != null
                                                select new KeyValuePair<int, Type>(dbTypeCode, dataType))
                                                .ToDictionary(kv => kv.Key, kv => kv.Value);
                     }
@@ -889,6 +901,7 @@ namespace HLU.Data.Connection
                                     let dataTypeStr = r.Field<string>(DbMetaDataColumnNames.DataType)
                                     where dataTypeStr != null
                                     let dataType = CleanDataType(dataTypeStr)
+                                    where Type.GetType(dataType) != null
                                     select new
                                     {
                                         key = r.Field<string>(DbMetaDataColumnNames.TypeName).ToLower(),
@@ -1032,9 +1045,23 @@ namespace HLU.Data.Connection
             }
             else
             {
+                string pwdKey = GetPasswordKey(connectionStringBuilder);
+
+                // Try a previously saved password, then (PostgreSQL) a pgpass file, before prompting.
+                if (TryConnectWithoutPrompt(pwdKey, ref connectionStringBuilder, ref connection))
+                    return;
+
                 for (int i = 0; i < 3; i++)
                 {
-                    PromptPassword(userNameLabel, ref connectionStringBuilder);
+                    try
+                    {
+                        PromptPassword(userNameLabel, ref connectionStringBuilder);
+                    }
+                    catch (Exception exPrompt) when (exPrompt.Message == "cancelled")
+                    {
+                        throw new HLU.Exceptions.UserCancelledException();
+                    }
+
                     connection = new C
                     {
                         ConnectionString = connectionStringBuilder.ConnectionString
@@ -1043,6 +1070,7 @@ namespace HLU.Data.Connection
                     {
                         connection.Open();
                         connection.Close();
+                        SavePassword(pwdKey, connectionStringBuilder);
                         break;
                     }
                     catch (Exception ex)
@@ -1100,7 +1128,16 @@ namespace HLU.Data.Connection
                 if (connStrBuilder.TryGetValue("Data Source", out dataSource) ||
                     connStrBuilder.TryGetValue("DataSource", out dataSource) ||
                     connStrBuilder.TryGetValue("Host", out dataSource))
-                    _pwdViewModel.DisplayName = dataSource.ToString();
+                {
+                    string database = null;
+                    if (connStrBuilder.TryGetValue("Database", out object dbName) ||
+                        connStrBuilder.TryGetValue("Initial Catalog", out dbName))
+                        database = dbName?.ToString();
+
+                    _pwdViewModel.DisplayName = String.IsNullOrEmpty(database)
+                        ? $"{connType} Login - {dataSource}"
+                        : $"{connType} Login - {database} on {dataSource}";
+                }
                 else
                     _pwdViewModel.DisplayName = connType + " Connection";
                 object userName;
@@ -1158,6 +1195,7 @@ namespace HLU.Data.Connection
         protected void PwdViewModel_RequestClose(string password, string errorMsg)
         {
             _pwdViewModel.RequestClose -= PwdViewModel_RequestClose;
+            _rememberPwd = _pwdViewModel.RememberPassword && !String.IsNullOrEmpty(password);
             _pwdWindow.Close();
 
             if (!String.IsNullOrEmpty(errorMsg))
@@ -1167,6 +1205,125 @@ namespace HLU.Data.Connection
             else if (!String.IsNullOrEmpty(password))
             {
                 _pwd = password;
+            }
+        }
+
+        /// <summary>
+        /// Builds a key identifying the connection (host, port, database and user) used as DPAPI entropy.
+        /// </summary>
+        private static string GetPasswordKey(DbConnectionStringBuilder builder)
+        {
+            static string Get(DbConnectionStringBuilder b, params string[] names)
+            {
+                foreach (string n in names)
+                    if (b.TryGetValue(n, out object v) && v != null)
+                        return v.ToString();
+                return String.Empty;
+            }
+
+            return String.Join('|',
+                Get(builder, "Host", "Data Source", "DataSource", "Server"),
+                Get(builder, "Port"),
+                Get(builder, "Database", "Initial Catalog"),
+                Get(builder, "Username", "User Name", "User ID", "UID"));
+        }
+
+        /// <summary>
+        /// Attempts to connect using a saved (DPAPI protected) password or, for PostgreSQL, a pgpass
+        /// file, without prompting. Any failure clears an invalid saved password and returns false.
+        /// </summary>
+        private bool TryConnectWithoutPrompt<B, C>(string pwdKey, ref B builder, ref C connection)
+            where B : DbConnectionStringBuilder, new()
+            where C : DbConnection, new()
+        {
+            string baseConnString = builder.ConnectionString;
+
+            // Saved password.
+            if (Properties.Settings.Default.DbAllowSavedPwd)
+            {
+                string saved = PasswordVault.Unprotect(Properties.Settings.Default.DbProtectedPwd, pwdKey);
+                if (!String.IsNullOrEmpty(saved))
+                {
+                    B candidate = new()
+                    {
+                        ConnectionString = baseConnString
+                    };
+                    candidate.Remove("Password");
+                    candidate.Add("Password", saved);
+                    if (TryOpen(candidate, out C conn))
+                    {
+                        builder = candidate;
+                        connection = conn;
+                        return true;
+                    }
+
+                    // Saved password is no longer valid.
+                    Properties.Settings.Default.DbProtectedPwd = String.Empty;
+                    Properties.Settings.Default.Save();
+                }
+            }
+
+            // PostgreSQL pgpass file (Npgsql reads it when no password is supplied).
+            if (this.Backend == Backends.PostgreSql && PgPassFileExists())
+            {
+                B candidate = new()
+                {
+                    ConnectionString = baseConnString
+                };
+                candidate.Remove("Password");
+                if (TryOpen(candidate, out C conn))
+                {
+                    builder = candidate;
+                    connection = conn;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TryOpen<B, C>(B builder, out C connection)
+            where B : DbConnectionStringBuilder
+            where C : DbConnection, new()
+        {
+            connection = new C { ConnectionString = builder.ConnectionString };
+            try
+            {
+                connection.Open();
+                connection.Close();
+                return true;
+            }
+            catch
+            {
+                connection.Dispose();
+                connection = null;
+                return false;
+            }
+        }
+
+        private static bool PgPassFileExists()
+        {
+            string path = Environment.GetEnvironmentVariable("PGPASSFILE");
+            if (String.IsNullOrEmpty(path))
+                path = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "postgresql", "pgpass.conf");
+            return System.IO.File.Exists(path);
+        }
+
+        /// <summary>
+        /// Saves the password protected for the current user if the user asked to remember it.
+        /// </summary>
+        private void SavePassword(string pwdKey, DbConnectionStringBuilder builder)
+        {
+            if (!_rememberPwd || !Properties.Settings.Default.DbAllowSavedPwd)
+                return;
+
+            _rememberPwd = false;
+            if (builder.TryGetValue("Password", out object pwd) && pwd != null)
+            {
+                Properties.Settings.Default.DbProtectedPwd = PasswordVault.Protect(pwd.ToString(), pwdKey);
+                Properties.Settings.Default.Save();
             }
         }
 
@@ -1585,7 +1742,8 @@ namespace HLU.Data.Connection
                 qualifyColumns |= additionalTables;
 
                 // Build two sql commands.
-                StringBuilder sbCommandText = new("SELECT TOP 1 ");
+                bool useLimit = Backend == Backends.PostgreSql;
+                StringBuilder sbCommandText = new(useLimit ? "SELECT " : "SELECT TOP 1 ");
 
                 // Append the columns to be selected.
                 string targetList = TargetList(targetColumns, true, false, ref qualifyColumns, out resultTable);
@@ -1603,6 +1761,9 @@ namespace HLU.Data.Connection
                     sbCommandText.Append(" WHERE ").Append(sqlWhereClause);
                 else
                     sbCommandText.Append(" AND (").Append(sqlWhereClause).Append(')');
+
+                if (useLimit)
+                    sbCommandText.Append(" LIMIT 1");
 
                 // Execute the sql command to check it is valid.
                 bool valid = false;

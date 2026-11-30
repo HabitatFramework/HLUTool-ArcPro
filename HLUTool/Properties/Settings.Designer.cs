@@ -74,6 +74,27 @@ namespace HLU.Properties {
         [global::System.Configuration.ApplicationScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool DbAllowSavedPwd {
+            get {
+                return ((bool)(this["DbAllowSavedPwd"]));
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string DbProtectedPwd {
+            get {
+                return ((string)(this["DbProtectedPwd"]));
+            }
+            set {
+                this["DbProtectedPwd"] = value;
+            }
+        }
+
+        [global::System.Configuration.ApplicationScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool DbIsUnicode {
             get {
                 return ((bool)(this["DbIsUnicode"]));

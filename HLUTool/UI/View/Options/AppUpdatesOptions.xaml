@@ -98,11 +98,13 @@
                             Grid.Column="0"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
-                            Content="When To Clear IHS Codes After Update" />
+                            Content="When To Clear IHS Codes After Update"
+                            IsEnabled="{Binding IsIHSTabAvailable, Mode=OneWay}" />
                         <ComboBox
                             x:Name="ComboBoxClearIHSUpdateAction"
                             Grid.Column="1"
                             BorderThickness="1"
+                            IsEnabled="{Binding IsIHSTabAvailable, Mode=OneWay}"
                             ItemsSource="{Binding ClearIHSUpdateActions}"
                             SelectedValue="{Binding ClearIHSUpdateAction, ValidatesOnDataErrors=True}"
                             Tag="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors).CurrentItem.ErrorContent, Converter={StaticResource errorMessageConverter}}"

@@ -214,11 +214,11 @@ namespace HLU.UI.ViewModel
             {
                 await ProcessExportAsync(exportID, exportPath, selectedOnly, outputType);
             }
-            else
-            {
-                // Show info message
-                _viewModelMain.ShowInfo("Export cancelled by user.", MessageCategory.Export);
-            }
+            //else
+            //{
+            //    // Show info message
+            //    _viewModelMain.ShowInfo("Export cancelled by user.", MessageCategory.Export);
+            //}
         }
 
         #endregion Initiate Export
@@ -303,12 +303,7 @@ namespace HLU.UI.ViewModel
 
             // If the user didn't provide export details then exit.
             if (exportDetails == default)
-            {
-                // Show info message
-                _viewModelMain.ShowInfo("Export cancelled by user.", MessageCategory.Export);
-
                 return;
-            }
 
             // Extract the export details.
             string exportWorkspace = exportDetails.outputWorkspace;
@@ -1743,6 +1738,13 @@ namespace HLU.UI.ViewModel
 
                 // Handle empty fields
                 if (r.table_name.Equals(_codeNone, StringComparison.CurrentCultureIgnoreCase))
+                {
+                    AddEmptyField(r, context.SqlFieldOrdinal, ref exportFields);
+                    continue;
+                }
+
+                // Output IHS table fields as empty fields if the IHS tables don't exist
+                if (!_viewModelMain.IhsAvailable && r.table_name.Contains("ihs", StringComparison.OrdinalIgnoreCase))
                 {
                     AddEmptyField(r, context.SqlFieldOrdinal, ref exportFields);
                     continue;

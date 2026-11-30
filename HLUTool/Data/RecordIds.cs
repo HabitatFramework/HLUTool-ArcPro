@@ -90,28 +90,28 @@ namespace HLU.Data
                 _db.QuoteIdentifier(_hluDataset.incid_secondary.secondary_idColumn.ColumnName),
                 _db.QualifyTableName(_hluDataset.incid_secondary.TableName)),
                 _db.Connection.ConnectionTimeout, CommandType.Text);
-            _nextIncidSecondaryId = retVal != DBNull.Value && retVal != null ? (int)retVal : 1;
+            _nextIncidSecondaryId = retVal != DBNull.Value && retVal != null ? Convert.ToInt32(retVal) : 1;
 
             // Get the next INCID Condition ID from the database, starting with the maximum ID in the in-memory table.
             retVal = _db.ExecuteScalar(String.Format("SELECT MAX({0}) + 1 FROM {1}",
                 _db.QuoteIdentifier(_hluDataset.incid_condition.incid_condition_idColumn.ColumnName),
                 _db.QualifyTableName(_hluDataset.incid_condition.TableName)),
                 _db.Connection.ConnectionTimeout, CommandType.Text);
-            _nextIncidConditionId = retVal != DBNull.Value && retVal != null ? (int)retVal : 1;
+            _nextIncidConditionId = retVal != DBNull.Value && retVal != null ? Convert.ToInt32(retVal) : 1;
 
             // Get the next INCID Bap ID from the database, starting with the maximum ID in the in-memory table.
             retVal = _db.ExecuteScalar(String.Format("SELECT MAX({0}) + 1 FROM {1}",
                 _db.QuoteIdentifier(_hluDataset.incid_bap.bap_idColumn.ColumnName),
                 _db.QualifyTableName(_hluDataset.incid_bap.TableName)),
                 _db.Connection.ConnectionTimeout, CommandType.Text);
-            _nextIncidBapId = retVal != DBNull.Value && retVal != null ? (int)retVal : 1;
+            _nextIncidBapId = retVal != DBNull.Value && retVal != null ? Convert.ToInt32(retVal) : 1;
 
             // Get the next INCID Sources ID from the database, starting with the maximum ID in the in-memory table.
             retVal = _db.ExecuteScalar(String.Format("SELECT MAX({0}) + 1 FROM {1}",
                 _db.QuoteIdentifier(_hluDataset.incid_sources.incid_source_idColumn.ColumnName),
                 _db.QualifyTableName(_hluDataset.incid_sources.TableName)),
                 _db.Connection.ConnectionTimeout, CommandType.Text);
-            _nextIncidSourcesId = retVal != DBNull.Value && retVal != null ? (int)retVal : 1;
+            _nextIncidSourcesId = retVal != DBNull.Value && retVal != null ? Convert.ToInt32(retVal) : 1;
         }
 
         #endregion Constructor

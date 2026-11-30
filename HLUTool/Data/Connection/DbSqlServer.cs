@@ -139,6 +139,10 @@ namespace HLU.Data.Connection
 
                 foreach (DataTable t in ds.Tables)
                 {
+                    // IHS tables are optional.
+                    if (IsOptionalIhsTable(t.TableName) && !dbSchema.Any(r => r.Field<string>("TABLE_NAME") == t.TableName))
+                        continue;
+
                     dbSchema.Select(r => r.Field<string>("TABLE_NAME") == t.TableName);
                     var dbSchemaCols = from r in dbSchema
                                        let tableName = r.Field<string>("TABLE_NAME")

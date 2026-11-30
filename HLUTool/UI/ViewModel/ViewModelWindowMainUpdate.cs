@@ -309,6 +309,10 @@ namespace HLU.UI.ViewModel
         /// </summary>
         private void UpdateIHSTables()
         {
+            // Skip updates if IHS tables don't exist
+            if (!_viewModelMain.IhsAvailable)
+                return;
+
             UpdateTableIfDirty(_viewModelMain.IncidIhsMatrixRows, _viewModelMain.IsDirtyIncidIhsMatrix,
                 _viewModelMain.HluTableAdapterManager.incid_ihs_matrixTableAdapter, _viewModelMain.HluDataset.incid_ihs_matrix);
 

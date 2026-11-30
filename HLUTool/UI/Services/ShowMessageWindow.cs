@@ -79,7 +79,7 @@ namespace HLU.UI.Services
         internal static void CloseMessageWindow(object sender, EventArgs e)
         {
             _messageWindowViewModel.RequestClose -= CloseMessageWindow;
-            //_messageWindow.Close();
+            _messageWindow?.Close();
         }
 
         #endregion Methods

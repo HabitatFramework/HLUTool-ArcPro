@@ -1,9 +1,9 @@
-// HLUTool is used to view and maintain habitat and land use GIS data.
-// Copyright © 2011 Hampshire Biodiversity Information Centre
-// Copyright © 2014 Sussex Biodiversity Record Centre
-// Copyright © 2019 London & South East Record Centres (LaSER)
-// Copyright © 2019-2022 Greenspace Information for Greater London CIC
-// Copyright © 2025-2026 Andy Foy Consulting
+ï»¿// HLUTool is used to view and maintain habitat and land use GIS data.
+// Copyright Â© 2011 Hampshire Biodiversity Information Centre
+// Copyright Â© 2014 Sussex Biodiversity Record Centre
+// Copyright Â© 2019 London & South East Record Centres (LaSER)
+// Copyright Â© 2019-2022 Greenspace Information for Greater London CIC
+// Copyright Â© 2025-2026 Andy Foy Consulting
 //
 // This file is part of HLUTool.
 //
@@ -71,6 +71,7 @@ namespace HLU.UI.ViewModel
 
         // Tracks whether the cached 'any OSMM updates' result needs to be re-queried.
         private bool _osmmUpdatesCheckDirty = true;
+
         private string _osmmUpdatesCheckedSiteID;
 
         #endregion Fields - Selection Filters
@@ -442,7 +443,7 @@ namespace HLU.UI.ViewModel
         /// <returns><c>true</c> if there are valid ihs matrix rows; otherwise, <c>false</c>.</returns>
         private bool CheckIhsMatrix()
         {
-            if (_hluDS == null)
+            if ((_hluDS == null) || (_hluTableAdapterMgr == null))
                 return false;
 
             if (Incid == null)
@@ -485,7 +486,7 @@ namespace HLU.UI.ViewModel
         /// <returns><c>true</c> if there are valid ihs formation rows; otherwise, <c>false</c>.</returns>
         private bool CheckIhsFormation()
         {
-            if (_hluDS == null)
+            if ((_hluDS == null) || (_hluTableAdapterMgr == null))
                 return false;
 
             if (Incid == null)
@@ -526,7 +527,7 @@ namespace HLU.UI.ViewModel
         /// <returns><c>true</c> if there are valid ihs management rows; otherwise, <c>false</c>.</returns>
         private bool CheckIhsManagement()
         {
-            if (_hluDS == null)
+            if ((_hluDS == null) || (_hluTableAdapterMgr == null))
                 return false;
 
             if (Incid == null)
@@ -568,7 +569,7 @@ namespace HLU.UI.ViewModel
         /// <returns><c>true</c> if there are valid ihs complex rows; otherwise, <c>false</c>.</returns>
         private bool CheckIhsComplex()
         {
-            if (_hluDS == null)
+            if ((_hluDS == null) || (_hluTableAdapterMgr == null))
                 return false;
 
             if (Incid == null)
@@ -624,7 +625,7 @@ namespace HLU.UI.ViewModel
             // In Bulk Update mode the current row is Detached (created via
             // NewincidRow). The clone is taken of the blank row after ClearForm,
             // so CompareIncidCurrentRowClone detects any field the user has
-            // touched — identical to how normal mode works.
+            // touched ï¿½ identical to how normal mode works.
             // In normal mode the row must be attached to avoid false positives.
             bool rowIsUsable = BulkUpdateMode
                 ? _incidCurrentRowClone != null
@@ -1998,7 +1999,7 @@ namespace HLU.UI.ViewModel
                     }
                 }
 
-                // There shouldn't be any primary BAP rows according to the IHS
+                // There shouldn't be any primary BAP rows according to the primary/secondary
                 // codes, and there are no existing undeleted rows, so there are
                 // no auto rows.
                 _incidBapRowsAuto = [];
@@ -2371,7 +2372,7 @@ namespace HLU.UI.ViewModel
         /// <returns><c>true</c> if there are valid condition rows; otherwise, <c>false</c>.</returns>
         private bool CheckCondition()
         {
-            if (_hluDS == null)
+            if ((_hluDS == null) || (_hluTableAdapterMgr == null))
                 return false;
 
             if (IsBulkMode)
@@ -2482,7 +2483,7 @@ namespace HLU.UI.ViewModel
         /// <returns>True if there are valid source rows; otherwise, false.</returns>
         private bool CheckSources()
         {
-            if (_hluDS == null)
+            if ((_hluDS == null) || (_hluTableAdapterMgr == null))
                 return false;
 
             // In Bulk Update / OSMM Bulk Update mode the current row is a detached
@@ -3477,12 +3478,12 @@ namespace HLU.UI.ViewModel
             {
                 try
                 {
-                    _incidRowCount = (int)_db.ExecuteScalar(String.Format(
+                    _incidRowCount = Convert.ToInt32(_db.ExecuteScalar(String.Format(
                         "SELECT COUNT(*) FROM {0} WHERE {1} LIKE {2}",
                         _db.QualifyTableName(_hluDS.incid.TableName),
                         _db.QuoteIdentifier(_hluDS.incid.incidColumn.ColumnName),
                         _db.QuoteValue(_recIDs.SiteID + ":%")),
-                        _db.Connection.ConnectionTimeout, CommandType.Text);
+                        _db.Connection.ConnectionTimeout, CommandType.Text));
 
                     // Refresh the status fields
                     RefreshStatus();
@@ -3581,7 +3582,7 @@ namespace HLU.UI.ViewModel
                     }
                     else
                     {
-                        // No database record was retrieved — clear the form so that
+                        // No database record was retrieved ï¿½ clear the form so that
                         // stale values from the previous record are not displayed.
                         // ClearForm() uses fresh detached DataRows so IsDirty is
                         // never triggered.

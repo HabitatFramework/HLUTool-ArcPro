@@ -1,7 +1,7 @@
-// HLUTool is used to view and maintain habitat and land use GIS data.
-// Copyright © 2011 Hampshire Biodiversity Information Centre
-// Copyright © 2013 Thames Valley Environmental Records Centre
-// Copyright © 2025-2026 Andy Foy Consulting
+ï»¿// HLUTool is used to view and maintain habitat and land use GIS data.
+// Copyright ï¿½ 2011 Hampshire Biodiversity Information Centre
+// Copyright ï¿½ 2013 Thames Valley Environmental Records Centre
+// Copyright ï¿½ 2025-2026 Andy Foy Consulting
 //
 // This file is part of HLUTool.
 //
@@ -158,7 +158,7 @@ namespace HLU.UI.ViewModel
                     _viewModelMain.DataBase.QuoteIdentifier(_viewModelMain.HluDataset.history.history_idColumn.ColumnName),
                     _viewModelMain.DataBase.QualifyTableName(_viewModelMain.HluDataset.history.TableName)),
                     _viewModelMain.DataBase.Connection.ConnectionTimeout, CommandType.Text);
-                int historyId = objHistId != DBNull.Value && objHistId != null ? (int)objHistId : 1;
+                int historyId = objHistId != DBNull.Value && objHistId != null ? Convert.ToInt32(objHistId) : 1;
 
                 // append new history rows to a history table
                 HluDataSet.historyDataTable historyTable = new();

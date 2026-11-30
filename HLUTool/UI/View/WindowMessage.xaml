@@ -6,11 +6,15 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:HLU.UI.ViewModel"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="{Binding WindowTitle, FallbackValue='HLU: Message', TargetNullValue='HLU: Message'}"
     Width="500"
     Height="237"
+    MinWidth="300"
+    MinHeight="150"
     d:DataContext="{d:DesignInstance Type=local:ViewModelWindowMessage}"
     Focusable="True"
     Icon="..\..\Images\HLUTool16.png"
+    ResizeMode="CanResizeWithGrip"
     Style="{DynamicResource ProWindowStyle}"
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
@@ -23,29 +27,35 @@
         </ResourceDictionary>
     </controls:ProWindow.Resources>
 
-    <StackPanel Margin="4">
+    <Grid Margin="4">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
         <TextBox
             Name="TextBoxMessage"
-            Height="175"
+            Grid.Row="0"
             HorizontalScrollBarVisibility="Auto"
             IsEnabled="True"
+            IsReadOnly="True"
             Tag="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors).CurrentItem.ErrorContent, Converter={StaticResource errorMessageConverter}}"
             Text="{Binding MessageText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+            TextWrapping="Wrap"
             ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors).CurrentItem.ErrorContent}"
             VerticalScrollBarVisibility="Auto" />
         <Grid
             Name="GridButtons"
+            Grid.Row="1"
             Height="Auto"
-            Margin="0,4,0,0"
+            Margin="0,4,16,0"
             VerticalAlignment="Bottom">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="146*" />
-                <ColumnDefinition Width="109*" />
+                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="82" />
             </Grid.ColumnDefinitions>
             <Button
                 Name="ButtonOk"
-                Grid.Column="2"
+                Grid.Column="1"
                 Command="{Binding OkCommand}"
                 ForceCursor="False"
                 IsDefault="True"
@@ -53,5 +63,10 @@
                 _OK
             </Button>
         </Grid>
-    </StackPanel>
+        <ResizeGrip
+            Grid.Row="1"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            IsHitTestVisible="False" />
+    </Grid>
 </controls:ProWindow>

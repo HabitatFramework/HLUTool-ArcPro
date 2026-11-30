@@ -807,7 +807,7 @@ namespace HLU.UI.ViewModel
             _addInSettings.BulkUpdateDeletePotentialBapHabitats = _bulkDeletePotentialBapHabitats;
             _addInSettings.BulkUpdateDeleteSecondaryCodes = _bulkDeleteSecondaryCodes;
             _addInSettings.BulkUpdateCreateHistoryRecords = _bulkCreateHistoryRecords;
-            _addInSettings.BulkUpdateDeleteIHSCodes = _bulkDeleteIHSCodes;
+            _addInSettings.BulkUpdateDeleteIHSCodes = _bulkDeleteIHSCodes && IsIHSTabAvailable;
 
             // Update add-in OSMM bulk update options
             _addInSettings.BulkUpdateDeterminationQuality = _bulkDeterminationQuality;
@@ -828,7 +828,7 @@ namespace HLU.UI.ViewModel
         {
             // Update user interface options
             Settings.Default.ShowGroupHeaders = _showGroupHeaders;
-            Settings.Default.ShowIHSTab = _showIHSTab;
+            Settings.Default.ShowIHSTab = _showIHSTab && IsIHSTabAvailable;
             Settings.Default.ShowSourceHabitatGroup = _showSourceHabitatGroup;
             Settings.Default.ShowHabitatSecondariesSuggested = _showHabitatSecondariesSuggested;
             Settings.Default.ShowNVCCodes = _showNVCCodes;
@@ -1706,15 +1706,20 @@ namespace HLU.UI.ViewModel
         {
             get
             {
-                return _showIHSTab;
+                return _showIHSTab && IsIHSTabAvailable;
             }
             set
             {
-                _showIHSTab = value;
+                _showIHSTab = value && IsIHSTabAvailable;
                 OnPropertyChanged(nameof(ShowIHSTab));
                 NotifyNavigationItemErrorsChanged();
             }
         }
+
+        /// <summary>
+        /// Gets a value indicating whether the optional IHS tables exist in the database.
+        /// </summary>
+        public bool IsIHSTabAvailable => HLU.Data.Model.TableAdapterManager.IhsTablesAvailable;
 
         /// <summary>
         /// Gets or sets the preferred option to show or hide habitat categories.

@@ -1,9 +1,9 @@
 // HLUTool is used to view and maintain habitat and land use GIS data.
-// Copyright Â© 2011 Hampshire Biodiversity Information Centre
-// Copyright Â© 2014 Sussex Biodiversity Record Centre
-// Copyright Â© 2019 London & South East Record Centres (LaSER)
-// Copyright Â© 2019-2022 Greenspace Information for Greater London CIC
-// Copyright Â© 2025-2026 Andy Foy Consulting
+// Copyright © 2011 Hampshire Biodiversity Information Centre
+// Copyright © 2014 Sussex Biodiversity Record Centre
+// Copyright © 2019 London & South East Record Centres (LaSER)
+// Copyright © 2019-2022 Greenspace Information for Greater London CIC
+// Copyright © 2025-2026 Andy Foy Consulting
 //
 // This file is part of HLUTool.
 //
@@ -115,6 +115,7 @@ namespace HLU.UI.ViewModel
 
         // OSMM UI State display fields
         private string _osmmAcceptTag = "A_ccept";
+
         private string _osmmRejectTag = "Re_ject";
 
         private Nullable<bool> _anyOSMMUpdates;
@@ -2694,7 +2695,7 @@ namespace HLU.UI.ViewModel
         {
             get
             {
-                if ((bool)_showIHSTab)
+                if (_showIHSTab && IhsAvailable)
                     return Visibility.Visible;
                 else
                     return Visibility.Collapsed;
@@ -2714,7 +2715,7 @@ namespace HLU.UI.ViewModel
             }
             set
             {
-                _showIHSTab = value;
+                _showIHSTab = value && IhsAvailable;
                 OnPropertyChanged(nameof(IHSTabVisibility));
             }
         }
@@ -4270,7 +4271,7 @@ namespace HLU.UI.ViewModel
         {
             get
             {
-                if (HluDataset == null)
+                if ((HluDataset == null) || (_hluTableAdapterMgr == null))
                     return null;
 
                 // Load the lookup table if not already loaded.
@@ -7993,6 +7994,9 @@ namespace HLU.UI.ViewModel
         private void RefreshIHSTab()
         {
             OnPropertyChanged(nameof(IHSTabVisibility));
+            if (!IhsAvailable)
+                return;
+
             OnPropertyChanged(nameof(TabItemIHSEnabled));
             OnPropertyChanged(nameof(TabIhsControlsEnabled));
             OnPropertyChanged(nameof(IHSTabLabel));

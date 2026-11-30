@@ -724,9 +724,15 @@ namespace HLU.UI.ViewModel
         {
             get
             {
-                return _clearIHSUpdateAction;
+                // Never clear IHS codes if the IHS tables don't exist.
+                return IhsAvailable ? _clearIHSUpdateAction : "Do not clear";
             }
         }
+
+        /// <summary>
+        /// Gets a value indicating whether the optional IHS tables exist in the database.
+        /// </summary>
+        internal bool IhsAvailable => HLU.Data.Model.TableAdapterManager.IhsTablesAvailable;
 
         /// <summary>
         /// <summary>
@@ -1427,7 +1433,7 @@ namespace HLU.UI.ViewModel
                     }
                 }
 
-                // If there are any IHS field errors then show an error on the tab label.
+                // If there are any habitat field errors then show an error on the tab label.
                 if (HabitatErrors != null && HabitatErrors.Count > 0)
                     error.Append(Environment.NewLine).Append("One or more habitat fields are in error");
 
@@ -1878,6 +1884,10 @@ namespace HLU.UI.ViewModel
         /// <returns>A task that completes when initialisation completes.</returns>
         private async Task InitializeOnceAsync()
         {
+            // Yield first so that _initializationTask is assigned by the caller before any
+            // modal dialog (which pumps messages) can allow a second initialisation to start.
+            await Task.Yield();
+
             try
             {
                 _dockPane = this;
@@ -2189,14 +2199,18 @@ namespace HLU.UI.ViewModel
                     }
                     break;
                 }
-                catch (Exception ex) when (ex is not UserCancelledException)
+                catch (Exception ex)
                 {
                     WriteInitLog($"Database connection failed:{Environment.NewLine}{ex}{Environment.NewLine}{new string('-', 80)}");
+
+                    string reason = ex is UserCancelledException
+                        ? "The database login was cancelled."
+                        : ex.Message;
 
                     // The stored database may no longer be available, so let the user
                     // choose a different connection rather than failing to start.
                     if (MessageBox.Show(
-                        $"The HLU Tool could not connect to the database:\n\n{ex.Message}\n\n" +
+                        $"The HLU Tool could not connect to the database:\n\n{reason}\n\n" +
                         "Would you like to select a different database connection?",
                         "HLU: Database Connection",
                         MessageBoxButton.YesNo, MessageBoxImage.Exclamation) != MessageBoxResult.Yes)
@@ -2230,6 +2244,24 @@ namespace HLU.UI.ViewModel
                     MessageBox.Show("There were errors loading data from the database." +
                         "\n\n" + errorMessage, "HLU: Initialise Dataset",
                         MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                }
+
+                // Let the user choose a different database connection rather than
+                // being stuck with one that cannot be used.
+                if (MessageBox.Show(
+                    "The selected database is not a valid HLU database." +
+                    "\n\nWould you like to select a different database connection?",
+                    "HLU: Database Connection",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                {
+                    DbFactory.ClearSettings();
+
+                    if (!await DbFactory.GetConnectionSettingsAsync())
+                        throw new UserCancelledException();
+
+                    // Try again with the newly selected connection.
+                    await OpenDatabaseConnectionAsync();
+                    return;
                 }
 
                 throw new HLUToolException("Database does not contain a valid HLU dataset.");
@@ -2267,6 +2299,16 @@ namespace HLU.UI.ViewModel
 
                 // Create table adapter manager for the dataset and connection
                 _hluTableAdapterMgr = new TableAdapterManager(_db, TableAdapterManager.Scope.AllButMMPolygonsHistory);
+
+                // Warn if only some of the optional IHS tables are missing.
+                if (TableAdapterManager.IhsMissingTables.Length > 0)
+                {
+                    MessageBox.Show("Some of the optional IHS tables are missing from the database:" +
+                        "\n\n" + String.Join("\n", TableAdapterManager.IhsMissingTables) +
+                        "\n\nThe tool will load without any IHS functionality or display. " +
+                        "To use IHS, add all of the missing IHS tables to the database.",
+                        "HLU: Initialise Dataset", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
 
                 // Fill a dictionary of parent-child tables and relations between them
                 _hluDataRelations = HluDataset.Relations.Cast<DataRelation>();
@@ -2899,7 +2941,9 @@ namespace HLU.UI.ViewModel
             }
 
             // Get the list of ihs complex code values from the lookup table.
-            if (_lutIhsComplex == null)
+            if (_lutIhsComplex == null && !IhsAvailable)
+                _lutIhsComplex = [];
+            else if (_lutIhsComplex == null)
             {
                 // If the lookup table if not already loaded.
                 if (HluDataset.lut_ihs_complex.IsInitialized && (HluDataset.lut_ihs_complex.Rows.Count == 0))
@@ -2916,7 +2960,9 @@ namespace HLU.UI.ViewModel
             }
 
             // Get the value from the lookup table.
-            if (_lutIhsFormation == null)
+            if (_lutIhsFormation == null && !IhsAvailable)
+                _lutIhsFormation = [];
+            else if (_lutIhsFormation == null)
             {
                 // If the lookup table if not already loaded.
                 if (HluDataset.lut_ihs_formation.IsInitialized && (HluDataset.lut_ihs_formation.Rows.Count == 0))
@@ -2933,7 +2979,9 @@ namespace HLU.UI.ViewModel
             }
 
             // Get the list of ihs habitat code values from the lookup table.
-            if (_lutIhsHabitat == null)
+            if (_lutIhsHabitat == null && !IhsAvailable)
+                _lutIhsHabitat = [];
+            else if (_lutIhsHabitat == null)
             {
                 // If the lookup table if not already loaded.
                 if (HluDataset.lut_ihs_habitat.IsInitialized && HluDataset.lut_ihs_habitat.Count == 0)
@@ -2951,7 +2999,9 @@ namespace HLU.UI.ViewModel
             }
 
             // Get the value from the lookup table.
-            if (_lutIhsManagement == null)
+            if (_lutIhsManagement == null && !IhsAvailable)
+                _lutIhsManagement = [];
+            else if (_lutIhsManagement == null)
             {
                 // If the lookup table if not already loaded.
                 if (HluDataset.lut_ihs_management.IsInitialized && (HluDataset.lut_ihs_management.Rows.Count == 0))
@@ -2968,7 +3018,9 @@ namespace HLU.UI.ViewModel
             }
 
             // Get the list of ihs matrix code values from the lookup table.
-            if (_lutIhsMatrix == null)
+            if (_lutIhsMatrix == null && !IhsAvailable)
+                _lutIhsMatrix = [];
+            else if (_lutIhsMatrix == null)
             {
                 // If the lookup table if not already loaded.
                 if (HluDataset.lut_ihs_matrix.IsInitialized && (HluDataset.lut_ihs_matrix.Rows.Count == 0))
@@ -3357,7 +3409,11 @@ namespace HLU.UI.ViewModel
                         checkTask,
                         "HLU Tool",
                         "The HLU Tool encountered an error initialising or checking the active map.",
-                        ex => ex is UserCancelledException);
+                        ex => ex is UserCancelledException ||
+                            (ex is HLUToolException &&
+                             (ex.Message.Contains("does not contain a valid HLU dataset") ||
+                              ex.Message.Contains("minimum application version") ||
+                              ex.Message.Contains("minimum database version"))));
                 }
             }
 
@@ -3989,7 +4045,7 @@ namespace HLU.UI.ViewModel
 
             // Get user interface options
             _showGroupHeaders = Settings.Default.ShowGroupHeaders;
-            _showIHSTab = Settings.Default.ShowIHSTab;
+            _showIHSTab = Settings.Default.ShowIHSTab && IhsAvailable;
             _showSourceHabitatGroup = Settings.Default.ShowSourceHabitatGroup;
             _showHabitatSecondariesSuggested = Settings.Default.ShowHabitatSecondariesSuggested;
             _showNVCCodes = Settings.Default.ShowNVCCodes;
@@ -4192,11 +4248,11 @@ namespace HLU.UI.ViewModel
                 StringBuilder whereClause = new(String.Format("{0} >= {1} AND {2}",
                     incidCol, _db.QuoteValue(incid), siteIdFilter));
 
-                int seekRowNumber = (int)_db.ExecuteScalar(
-                    String.Format("SELECT COUNT(*) FROM (SELECT {0} FROM {1} WHERE {2} ORDER BY {0} ASC) WHERE {3}",
+                int seekRowNumber = Convert.ToInt32(_db.ExecuteScalar(
+                    String.Format("SELECT COUNT(*) FROM (SELECT {0} FROM {1} WHERE {2}) AS T WHERE {3}",
                     incidCol,
                     _db.QualifyTableName(_hluDS.incid.TableName), siteIdFilter, whereClause),
-                    _db.Connection.ConnectionTimeout, CommandType.Text);
+                    _db.Connection.ConnectionTimeout, CommandType.Text));
 
                 whereClause = new StringBuilder(String.Format("{0} >= {1} AND {0} < {2} AND {3} ORDER BY {0} ASC",
                     incidCol,
@@ -4262,13 +4318,13 @@ namespace HLU.UI.ViewModel
                 {
                     // Get the first record that matches the active layer SiteID prefix.
                     object firstResult = _db.ExecuteScalar(String.Format(
-                        "SELECT TOP 1 {0} FROM {1} WHERE {0} LIKE {2} ORDER BY {0} ASC",
+                        "SELECT MIN({0}) FROM {1} WHERE {0} LIKE {2}",
                             _db.QuoteIdentifier(_hluDS.incid.incidColumn.ColumnName),
                             _db.QualifyTableName(_hluDS.incid.TableName),
                             _db.QuoteValue(_recIDs.SiteID + ":%")),
                             _db.Connection.ConnectionTimeout, CommandType.Text);
 
-                    if (firstResult == null)
+                    if (firstResult == null || firstResult == DBNull.Value)
                         return -1;
 
                     seekIncidNumber = RecordIds.IncidNumber(firstResult.ToString());
@@ -4295,13 +4351,13 @@ namespace HLU.UI.ViewModel
                 {
                     // Get the last record that matches the active layer SiteID prefix.
                     object lastResult = _db.ExecuteScalar(String.Format(
-                        "SELECT TOP 1 {0} FROM {1} WHERE {0} LIKE {2} ORDER BY {0} DESC",
+                        "SELECT MAX({0}) FROM {1} WHERE {0} LIKE {2}",
                             _db.QuoteIdentifier(_hluDS.incid.incidColumn.ColumnName),
                             _db.QualifyTableName(_hluDS.incid.TableName),
                             _db.QuoteValue(_recIDs.SiteID + ":%")),
                             _db.Connection.ConnectionTimeout, CommandType.Text);
 
-                    if (lastResult == null)
+                    if (lastResult == null || lastResult == DBNull.Value)
                         return -1;
 
                     seekIncidNumber = RecordIds.IncidNumber(lastResult.ToString());
@@ -4666,77 +4722,41 @@ namespace HLU.UI.ViewModel
             {
                 {
                     typeof(HluDataSet.incid_secondaryDataTable),
-                    string.Join(",", _hluDS.incid_secondary.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_secondary.PrimaryKey.Select(c => c.ColumnName))
                 },
                 {
                     typeof(HluDataSet.incid_conditionDataTable),
-                    string.Join(",", _hluDS.incid_condition.PrimaryKey.Select(c => String.Format("{0} DESC", _db.QuoteIdentifier(c.ColumnName))))
+                    string.Join(",", _hluDS.incid_condition.PrimaryKey.Select(c => String.Format("{0} DESC", c.ColumnName)))
                 },
                 {
                     typeof(HluDataSet.incid_ihs_matrixDataTable),
-                    string.Join(",", _hluDS.incid_ihs_matrix.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_ihs_matrix.PrimaryKey.Select(c => c.ColumnName))
                 },
                 {
                     typeof(HluDataSet.incid_ihs_formationDataTable),
-                    string.Join(",", _hluDS.incid_ihs_formation.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_ihs_formation.PrimaryKey.Select(c => c.ColumnName))
                 },
                 {
                     typeof(HluDataSet.incid_ihs_managementDataTable),
-                    string.Join(",", _hluDS.incid_ihs_management.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_ihs_management.PrimaryKey.Select(c => c.ColumnName))
                 },
                 {
                     typeof(HluDataSet.incid_ihs_complexDataTable),
-                    string.Join(",", _hluDS.incid_ihs_complex.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_ihs_complex.PrimaryKey.Select(c => c.ColumnName))
                 },
                 {
                     typeof(HluDataSet.incid_bapDataTable),
-                    string.Join(",", _hluDS.incid_bap.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_bap.PrimaryKey.Select(c => c.ColumnName))
                 },
                 {
                     typeof(HluDataSet.incid_sourcesDataTable),
-                    string.Join(",", _hluDS.incid_sources.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_sources.PrimaryKey.Select(c => c.ColumnName))
                 },
                 {
                     typeof(HluDataSet.incid_osmm_updatesDataTable),
-                    string.Join(",", _hluDS.incid_osmm_updates.PrimaryKey.Select(c => _db.QuoteIdentifier(c.ColumnName)))
+                    string.Join(",", _hluDS.incid_osmm_updates.PrimaryKey.Select(c => c.ColumnName))
                 }
             };
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_secondaryDataTable), _hluDS.incid_secondary.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_conditionDataTable), _hluDS.incid_condition.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + String.Format("{0} DESC", _db.QuoteIdentifier(c.ColumnName))))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_ihs_matrixDataTable), _hluDS.incid_ihs_matrix.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_ihs_formationDataTable), _hluDS.incid_ihs_formation.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_ihs_managementDataTable), _hluDS.incid_ihs_management.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_ihs_complexDataTable), _hluDS.incid_ihs_complex.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_bapDataTable), _hluDS.incid_bap.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_sourcesDataTable), _hluDS.incid_sources.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
-
-            //childRowOrberByDict.Add(typeof(HluDataSet.incid_osmm_updatesDataTable), _hluDS.incid_osmm_updates.PrimaryKey
-            //    .Aggregate(new(), (sb, c) => sb.Append("," + _db.QuoteIdentifier(c.ColumnName)))
-            //    .Remove(0, 1).ToString());
 
             return childRowOrberByDict;
         }
@@ -4991,6 +5011,10 @@ namespace HLU.UI.ViewModel
             where C : DataTable, new()
             where R : DataRow
         {
+            // IHS tables are optional, so don't try to read them if they don't exist.
+            if (!IhsAvailable && typeof(C).Name.Contains("ihs", StringComparison.OrdinalIgnoreCase))
+                return [];
+
             List<SqlFilterCondition> childConds;
 
             if (_childRowFilterDict.TryGetValue(typeof(C), out childConds))
