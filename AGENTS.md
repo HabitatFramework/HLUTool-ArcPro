@@ -8,7 +8,7 @@ Ordinary ArcGIS Pro maintenance may proceed under Andy's explicit task authorisa
 
 Use the source and both ArcGIS guides together; report inconsistencies rather than silently selecting an interpretation. Keep changes focused, document substantive new logic, and use British English in documentation/user-facing text while preserving identifiers. Never store credentials, confidential client data or sensitive habitat data.
 
-Authorisation to edit/build/test is not permission to commit locally, push, merge, publish or release. Each action needs Andy's explicit permission for that scope; one request may explicitly cover several. Keep independent maintenance working even if the migration project checkout is unavailable.
+Follow the shared [version control and publication rules](../HLUTool-QGIS-Project/AGENTS.md#version-control-and-publication): local commits are permitted within an authorised task's scope unless Andy instructs otherwise, while push, merge, publication and release each need his explicit permission, which may be granted for a specific task or branch and may explicitly cover several actions. A commit or push is not evidence of completion or approval. Keep independent maintenance working even if the migration project checkout is unavailable.
 
 ## Migration work
 
